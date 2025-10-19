@@ -25,10 +25,10 @@ endif
 
 ifeq ($(PLATFORM), linux)
 	# Compilation flags.
-	CXXFLAGS := $(CPPSTD) -Wall -Wextra -I$(INCDIR) $(shell sdl2-config --cflags)
+	CXXFLAGS := $(CPPSTD) -Wall -Wextra -I$(INCDIR) $(shell pkg-config --cflags SDL2_ttf SDL2_image)
 
 	# Linking flags.
-	LDFLAGS := $(shell sdl2-config --libs) # Aqui é onde pode ir -lSDL2_ttf e -lSDL2_image.
+	LDFLAGS := $(shell pkg-config --libs SDL2_ttf SDL2_image) # Aqui é onde pode ir -lSDL2_ttf e -lSDL2_image.
 endif
 
 ifeq ($(PLATFORM), windows)
@@ -36,7 +36,7 @@ ifeq ($(PLATFORM), windows)
 	CXXFLAGS := $(CPPSTD) -Wall -Wextra -I$(INCDIR) -I/mingw64/include/SDL2 -D_REENTRANT
 
 	# Linking flags.
-	LDFLAGS := -L/mingw64/lib -lmingw32 -lSDL2main -lSDL2 # Aqui é onde pode ir -lSDL2_ttf e -lSDL2_image.
+	LDFLAGS := -L/mingw64/lib -lmingw32 -lSDL2main -lSDL2 -lSDL2_ttf # Aqui é onde pode ir -lSDL2_ttf e -lSDL2_image.
 endif
 
 # Cross-compilation (windows 64 bits).
