@@ -33,7 +33,7 @@ endif
 
 ifeq ($(PLATFORM), windows)
 	# Compilation flags.
-	CXXFLAGS := $(CPPSTD) -Wall -Wextra -I$(INCDIR) -I/mingw64/include/SDL2 -D_REENTRANT
+	CXXFLAGS := $(CPPSTD) -Wall -Wextra -I$(INCDIR) -I/mingw64/include/SDL2 -I/mingw64/include/SDL2/SDL_ttf -D_REENTRANT
 
 	# Linking flags.
 	LDFLAGS := -L/mingw64/lib -lmingw32 -lSDL2main -lSDL2 -lSDL2_ttf # Aqui é onde pode ir -lSDL2_ttf e -lSDL2_image.
@@ -44,7 +44,7 @@ CROSS_CXX = x86_64-w64-mingw32-g++
 SDL2_WIN_PATH := $(HOME)/mingw-sdl2
 
 CROSS_CXXFLAGS := $(CPPSTD) -Wall -Wextra -I$(INCDIR) -I$(SDL2_WIN_PATH)/x86_64-w64-mingw32/include/SDL2 -D_REENTRANT
-CROSS_LDFLAGS := -L$(SDL2_WIN_PATH)/x86_64-w64-mingw32/lib -lmingw32 -lSDL2main -lSDL2 -mwindows
+CROSS_LDFLAGS := -L$(SDL2_WIN_PATH)/x86_64-w64-mingw32/lib -lmingw32 -lSDL2main -lSDL2 -lSDL2_ttf -mwindows
 
 
 # AUTO DETECT FILES.
@@ -57,7 +57,7 @@ OBJS := $(SRCS:$(SRCDIR)/%.cpp=$(BUILDDIR)/%.o)
 
 all: $(TARGET)
 
-# Generates de executable.
+# Generates the executable.
 $(TARGET): $(OBJS)
 	$(CXX) $(OBJS) -o $(TARGET) $(LDFLAGS)
 
