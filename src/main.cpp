@@ -1,11 +1,56 @@
 #include <iostream>
 #include <SDL.h>
 #include <SDL_ttf.h>
-#include <SDL_image.h>
+#include <fstream>
+#include <vector>
+
+struct Vec2 { float x, y; };
+
+struct Rectangle
+{
+    Vec2 position;
+    Vec2 velocity;
+    int width, height;
+    SDL_Color color;
+    std::string text;
+};
 
 TTF_Font* font;
+std::vector<Rectangle> rectangles;
 
-bool init(SDL_Window*& window, SDL_Renderer*& renderer)
+struct Config
+{
+    int winW, winH;
+    std::string fontPath;
+};
+
+Config loadFromFile(const std::string& filename)
+{
+    Config cfg;
+    std::ifstream fin(filename);
+    std::string id;
+
+    std::string text;
+    float x, y, velX, velY;
+    int r, g, b, a, w, h;
+
+    while (fin >> id)
+    {
+        if (id == "Window") { fin >> cfg.winW >> cfg.winH; }
+        
+        else if (id == "Font") { fin >> cfg.fontPath; }
+
+        else if (id == "Rectangle")
+        {
+            fin >> text >> x >> y >> velX >> velY >> r >> g >> b >> a >> w >> h;
+            rectangles.push_back({{x, y}, {velX, velY}, w, h, {(Uint8)r, (Uint8)g, (Uint8)b, (Uint8)a}, text});
+        }
+    }
+
+    return cfg;
+}
+
+bool init(SDL_Window*& window, SDL_Renderer*& renderer, int w, int h, std::string fontPath)
 {
     if (SDL_Init(SDL_INIT_VIDEO) < 0)
     {
@@ -13,7 +58,7 @@ bool init(SDL_Window*& window, SDL_Renderer*& renderer)
         return false;
     }
 
-    window = SDL_CreateWindow("Bouncing Shapes", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 640, 480, SDL_WINDOW_SHOWN);
+    window = SDL_CreateWindow("Bouncing Shapes", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w, h, SDL_WINDOW_SHOWN);
     if (!window)
     {
         std::cerr << "Erro ao criar janela: " << SDL_GetError() << std::endl;
@@ -36,30 +81,16 @@ bool init(SDL_Window*& window, SDL_Renderer*& renderer)
         return false;
     }
 
-    font = TTF_OpenFont("../assets/font.ttf", 28);
+    font = TTF_OpenFont(fontPath.c_str(), 28);
     if (!font)
     {
         std::cout << "Erro ao carregar fonte: " << TTF_GetError() << std::endl;
         return false;
     }
 
-    if (IMG_Init(IMG_INIT_PNG) == 0)
-    {
-        std::cout << "Erro ao inicializar SDL_image: " << IMG_GetError() << std::endl;
-        return false;
-    }
-
     return true;
 }
 
-struct Vec2 { float x, y; };
-
-struct Rectangle
-{
-    Vec2 position;
-    Vec2 velocity;
-    int width, height;
-};
 
 void changeDirection(Rectangle &obj)
 {
@@ -81,34 +112,26 @@ void writeText(SDL_Renderer* renderer, TTF_Font* font, std::string text, int x, 
         SDL_Surface* text_surface = TTF_RenderText_Solid(font, text.c_str(), {255, 255, 255, 255});
         SDL_Texture* text_texture = SDL_CreateTextureFromSurface(renderer, text_surface);
         SDL_Rect text_rect = {x, y, text_surface->w, text_surface->h};
-        SDL_RenderCopy(renderer, text_texture, NULL, &text_rect); 
+        SDL_RenderCopy(renderer, text_texture, NULL, &text_rect);
+
+        SDL_FreeSurface(text_surface);
+        SDL_DestroyTexture(text_texture);
 }
 
 int main()
 {
+    Config config = loadFromFile("../assets/config.txt");
+
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
 
-    if (!init(window, renderer))
+    if (!init(window, renderer, config.winW, config.winH, config.fontPath))
     {
         return 1;
     }
 
-    //MovingRect rect = {{200, 200, 100, 100}, 0.5f, 0.5f};
-    //MovingRect otherRect = {{200, 300, 100, 100}, 2.0f, 2.0f};
-
-    Rectangle r1 = {{200.0f, 200.0f}, {0.5f, 0.5f}, 100, 100};
-    Rectangle r2 = {{200.0f, 300.0f}, {0.1f, 0.1f}, 100, 100};
-    Rectangle i1 = {{0.0f, 0.0f}, {0.1f, 0.1f}, 64, 64};
-
     bool running = true;
     SDL_Event event;
-
-    bool isIntangible = false;
-
-    SDL_Surface* image_surface = IMG_Load("../assets/squareSkin_01.png");
-    SDL_Texture* image_texture = SDL_CreateTextureFromSurface(renderer, image_surface);
-    SDL_FreeSurface(image_surface);
 
     while (running)
     {
@@ -120,68 +143,26 @@ int main()
             if (event.type == SDL_KEYDOWN)
             {
                 if (key == SDLK_ESCAPE) { running = false; }
-                if (key == SDLK_i) { isIntangible = !isIntangible; }
             }
         }
     
-        changeDirection(r1);
-        changeDirection(r2);
-        changeDirection(i1);
-        
-        SDL_Rect rect = {
-            static_cast<int>(r1.position.x),
-            static_cast<int>(r1.position.y),
-            r1.width,
-            r1.height
-        };
-
-        SDL_Rect otherRect = {
-            static_cast<int>(r2.position.x),
-            static_cast<int>(r2.position.y),
-            r2.width,
-            r2.height
-        };
-       
-        SDL_Rect dstRect = {
-            static_cast<int>(i1.position.x),
-            static_cast<int>(i1.position.y),
-            i1.width,
-            i1.height
-        };
-        
-        /*if (!isIntangible)
-        {
-            if (SDL_HasIntersection(&rect, &otherRect))
-            {
-                r1.velocity.x = -r1.velocity.x;
-                r1.velocity.y = -r1.velocity.y;
-
-                r2.velocity.x = -r2.velocity.x;
-                r2.velocity.y = -r2.velocity.y;
-            }
-        }*/
         
         SDL_SetRenderDrawColor(renderer, 28, 28, 28, 255);
         SDL_RenderClear(renderer);
 
-        SDL_SetRenderDrawColor(renderer, 200, 20, 20, 255);
-        SDL_RenderFillRect(renderer, &rect);
+        for (auto& rect : rectangles)
+        {
+            changeDirection(rect);
+            SDL_Rect r = {(int)rect.position.x, (int)rect.position.y, rect.width, rect.height};
+            SDL_SetRenderDrawColor(renderer, rect.color.r, rect.color.g, rect.color.b, rect.color.a);
+            SDL_RenderFillRect(renderer, &r);
 
-        SDL_SetRenderDrawColor(renderer, 20, 150, 40, 255);
-        SDL_RenderFillRect(renderer, &otherRect);
-
-        writeText(renderer, font, "Hello, World", r1.position.x, r1.position.y);
-        writeText(renderer, font, "asdkaosdk", r2.position.x, r2.position.y);
-
-        SDL_RenderCopy(renderer, image_texture, NULL, &dstRect);
-
-        writeText(renderer, font, "Purple", i1.position.x, i1.position.y);
-
+            writeText(renderer, font, rect.text, rect.position.x, rect.position.y - 20);
+        }
         SDL_RenderPresent(renderer);
 
     }
 
-    SDL_DestroyTexture(image_texture);
 
     TTF_CloseFont(font);
     TTF_Quit();

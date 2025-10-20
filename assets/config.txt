@@ -1,0 +1,7 @@
+Window 640 480
+Font ../assets/font.ttf
+Rectangle Red 200 200 0.5 0.5 255 0 0 255 100 100
+Rectangle Green 300 300 0.2 0.3 0 255 0 255 80 80
+Rectangle Blue 400 400 0.3 0.2 0 0 255 255 40 40
+Rectangle Yellow 150 150 0.7 0.9 255 255 0 255 20 20
+Rectangle Cyan 40 40 0.5 0.1 0 255 255 255 80 40
